@@ -17,6 +17,9 @@ import * as XLSX from "xlsx";
 import { PointCardModal } from "./PointCardModal";
 import { EMPTY_SALES_INDEX, formatSales, salesForExcel, salesPeriodLabel } from "../../lib/salesUtils";
 
+// Текстові колонки таблиці «Торгові точки» (сортування за абеткою)
+const PT_TEXT_FIELDS = new Set(["pointName", "orgName", "cityName", "addressStr", "ttType", "agentName"]);
+
 export function ModelAnalysisReport({ 
   data = [],          // latestFilteredVisits (unique points matching current filter)
   allVisits = [],     // all visits across database (data?.raw)
@@ -191,19 +194,39 @@ export function ModelAnalysisReport({
     return { presentPoints: present, absentPoints: absent };
   }, [activeModel, filteredUniquePoints, salesIndex]);
 
-  // Filter points list by search query
+  // Сортування таблиці «Торгові точки» (як у «Ключова аналітика»)
+  const [ptSortField, setPtSortField] = useState(null);
+  const [ptSortDirection, setPtSortDirection] = useState("asc");
+  const handlePtSort = (field) => {
+    if (ptSortField === field) {
+      setPtSortDirection(d => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setPtSortField(field);
+      setPtSortDirection(PT_TEXT_FIELDS.has(field) ? "asc" : "desc");
+    }
+  };
+
+  // Filter points list by search query, then sort
   const displayedPoints = useMemo(() => {
-    const list = presenceFilter === "present" ? presentPoints : absentPoints;
-    if (!pointSearchQuery.trim()) return list;
+    const base = presenceFilter === "present" ? presentPoints : absentPoints;
     const q = pointSearchQuery.toLowerCase().trim();
-    return list.filter(pt => 
+    const list = !q ? base : base.filter(pt => 
       (pt.pointName || "").toLowerCase().includes(q) ||
       (pt.orgName || "").toLowerCase().includes(q) ||
       (pt.cityName || "").toLowerCase().includes(q) ||
       (pt.addressStr || "").toLowerCase().includes(q) ||
       (pt.agentName || "").toLowerCase().includes(q)
     );
-  }, [presenceFilter, presentPoints, absentPoints, pointSearchQuery]);
+    if (!ptSortField) return list;
+    const dir = ptSortDirection === "asc" ? 1 : -1;
+    return [...list].sort((a, b) => {
+      const av = a[ptSortField], bv = b[ptSortField];
+      if (PT_TEXT_FIELDS.has(ptSortField)) {
+        return String(av ?? "").localeCompare(String(bv ?? ""), "uk") * dir;
+      }
+      return ((Number(av) || 0) - (Number(bv) || 0)) * dir;
+    });
+  }, [presenceFilter, presentPoints, absentPoints, pointSearchQuery, ptSortField, ptSortDirection]);
 
   // Sorter togglers
   const handleHfSort = (field) => {
@@ -234,7 +257,6 @@ export function ModelAnalysisReport({
       "Модель Highfoam": m.name,
       "Загальна к-ть точок де представлена модель (без фільтрів)": m.totalPoints,
       "Кількість точок де представлена модель (за фільтром)": m.filteredPoints,
-      "Загальна к-ть точок ЮНП (за фільтром)": m.unpPoints,
       [`Фактичні продажі (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(m.actualSales)
     }));
     const wsHf = XLSX.utils.json_to_sheet(hfRows);
@@ -246,7 +268,6 @@ export function ModelAnalysisReport({
       "Модель Privat": m.name,
       "Загальна к-ть точок де представлена модель (без фільтрів)": m.totalPoints,
       "Кількість точок де представлена модель (за фільтром)": m.filteredPoints,
-      "Загальна к-ть точок ЮНП (за фільтром)": m.unpPoints,
       [`Фактичні продажі (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(m.actualSales)
     }));
     const wsPrivat = XLSX.utils.json_to_sheet(privatRows);
@@ -365,12 +386,6 @@ export function ModelAnalysisReport({
                       </div>
                     </th>
                     <th 
-                      className="p-3 text-center font-semibold text-muted-foreground/80"
-                      title="Загальна кількість точок ЮНП за обраними фільтрами"
-                    >
-                      <span>Заг. ЮНП</span>
-                    </th>
-                    <th 
                       onClick={() => handleHfSort("actualSales")}
                       className={`p-3 text-center font-semibold cursor-pointer hover:text-white transition-colors ${
                         hfSortField === "actualSales" ? "text-indigo-400 font-bold bg-indigo-500/5" : ""
@@ -387,7 +402,7 @@ export function ModelAnalysisReport({
                 <tbody className="divide-y divide-white/5 font-normal">
                   {highfoamModels.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={4} className="p-8 text-center text-muted-foreground">
                         {modelFilterActive ? "У фільтрі не обрано моделей Highfoam" : "Моделей Highfoam не знайдено в довіднику"}
                       </td>
                     </tr>
@@ -419,9 +434,6 @@ export function ModelAnalysisReport({
                           </td>
                           <td className="p-3 text-center font-mono font-semibold text-emerald-400">
                             {m.filteredPoints}
-                          </td>
-                          <td className="p-3 text-center font-mono text-muted-foreground">
-                            {m.unpPoints}
                           </td>
                           <td className={`p-3 text-center font-mono ${m.actualSales ? "text-emerald-300 font-semibold" : "text-muted-foreground/50"}`}>
                             {formatSales(m.actualSales)}
@@ -499,12 +511,6 @@ export function ModelAnalysisReport({
                       </div>
                     </th>
                     <th 
-                      className="p-3 text-center font-semibold text-muted-foreground/80"
-                      title="Загальна кількість точок ЮНП за обраними фільтрами"
-                    >
-                      <span>Заг. ЮНП</span>
-                    </th>
-                    <th 
                       onClick={() => handlePrivatSort("actualSales")}
                       className={`p-3 text-center font-semibold cursor-pointer hover:text-white transition-colors ${
                         privatSortField === "actualSales" ? "text-purple-400 font-bold bg-purple-500/5" : ""
@@ -521,7 +527,7 @@ export function ModelAnalysisReport({
                 <tbody className="divide-y divide-white/5 font-normal">
                   {privatModels.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-8 text-center text-muted-foreground">
+                      <td colSpan={4} className="p-8 text-center text-muted-foreground">
                         {modelFilterActive ? "У фільтрі не обрано моделей Privat" : "Моделей Privat не знайдено в довіднику"}
                       </td>
                     </tr>
@@ -553,9 +559,6 @@ export function ModelAnalysisReport({
                           </td>
                           <td className="p-3 text-center font-mono font-semibold text-emerald-400">
                             {m.filteredPoints}
-                          </td>
-                          <td className="p-3 text-center font-mono text-muted-foreground">
-                            {m.unpPoints}
                           </td>
                           <td className={`p-3 text-center font-mono ${m.actualSales ? "text-emerald-300 font-semibold" : "text-muted-foreground/50"}`}>
                             {formatSales(m.actualSales)}
@@ -654,19 +657,39 @@ export function ModelAnalysisReport({
             <table className="w-full text-left border-collapse text-xs">
               <thead className="sticky top-0 bg-[#162032] z-10 text-[11px] uppercase tracking-wider text-muted-foreground border-b border-white/10 select-none">
                 <tr>
-                  <th className="p-3 font-semibold text-white/90">Торгова точка</th>
-                  <th className="p-3 font-semibold">Організація</th>
-                  <th className="p-3 font-semibold">Місто</th>
-                  <th className="p-3 text-center font-semibold whitespace-nowrap" title="Кількість торгових точок організації">Кіл-ть ТТ</th>
-                  <th className="p-3 font-semibold">Адреса</th>
-                  <th className="p-3 font-semibold">Тип ТТ</th>
-                  <th className="p-3 font-semibold">Менеджер</th>
-                  <th className="p-3 text-center font-semibold">Присутність ЮНП</th>
-                  <th className="p-3 text-center font-semibold">Потенціал (PP)</th>
-                  <th className="p-3 text-center font-semibold">Продажі ЮНП</th>
-                  <th className="p-3 text-center font-semibold" title={`Фактичні продажі моделі «${activeModel.name}» менеджером ТТ по організації ТТ, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}>Факт. продажі по менеджеру</th>
-                  <th className="p-3 text-center font-semibold" title={`Фактичні продажі моделі «${activeModel.name}» по організації ТТ (усі менеджери), шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}>Факт. продажі по організації</th>
-                  <th className="p-3 text-center font-semibold">Статус моделі</th>
+                  {[
+                    { f: "pointName", label: "Торгова точка", align: "text-left" },
+                    { f: "orgName", label: "Організація", align: "text-left" },
+                    { f: "cityName", label: "Місто", align: "text-left" },
+                    { f: "orgTtCount", label: "Кіл-ть ТТ", title: "Кількість торгових точок організації" },
+                    { f: "addressStr", label: "Адреса", align: "text-left" },
+                    { f: "ttType", label: "Тип ТТ", align: "text-left" },
+                    { f: "agentName", label: "Менеджер", align: "text-left" },
+                    { f: "isCooperating", label: "Присутність ЮНП" },
+                    { f: "totalPP", label: "Потенціал (PP)" },
+                    { f: "highfoamPP", label: "Продажі ЮНП" },
+                    { f: "actualByManager", label: "Факт. продажі по менеджеру",
+                      title: `Фактичні продажі моделі «${activeModel.name}» менеджером ТТ по організації ТТ, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})` },
+                    { f: "actualByOrg", label: "Факт. продажі по організації",
+                      title: `Фактичні продажі моделі «${activeModel.name}» по організації ТТ (усі менеджери), шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})` },
+                    { f: "isModelPresent", label: "Статус моделі" },
+                  ].map(col => (
+                    <th
+                      key={col.f}
+                      onClick={() => handlePtSort(col.f)}
+                      title={col.title}
+                      className={`p-3 font-semibold cursor-pointer transition-colors whitespace-nowrap ${col.align || "text-center"} ${
+                        ptSortField === col.f ? "bg-indigo-500/25 text-indigo-200 border-b-2 border-indigo-400" : "hover:bg-white/5 hover:text-white"
+                      }`}
+                    >
+                      <span className={`inline-flex items-center gap-1 ${col.align === "text-left" ? "" : "justify-center"}`}>
+                        {col.label}
+                        {ptSortField === col.f
+                          ? (ptSortDirection === "asc" ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)
+                          : <ArrowUpDown className="h-3 w-3 opacity-40" />}
+                      </span>
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody className="divide-y divide-white/5">

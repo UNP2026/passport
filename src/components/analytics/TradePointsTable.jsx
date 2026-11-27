@@ -1,11 +1,18 @@
 import React, { useMemo, useState } from "react";
-import { Store, Download, ChevronDown, ChevronUp, Search, ExternalLink } from "lucide-react";
+import { Store, Download, ChevronDown, ChevronUp, Search, ExternalLink, DoorClosed } from "lucide-react";
 import * as XLSX from "xlsx";
 import { PointCardModal } from "./PointCardModal";
 import { EMPTY_SALES_INDEX, formatSales, salesForExcel, salesPeriodLabel } from "../../lib/salesUtils";
 
-export function TradePointsTable({ data = [], allVisits = [], allBrands = [], salesIndex = EMPTY_SALES_INDEX }) {
+/**
+ * variant="closed" — «Зачинені торгові точки»: ТТ, у яких останній візит має статус «не працює»
+ * (visits.is_working = false). Їхні дані не враховуються в аналітиці.
+ */
+export function TradePointsTable({ data = [], allVisits = [], allBrands = [], salesIndex = EMPTY_SALES_INDEX, variant = "active" }) {
   // data is latestFilteredVisits (one latest visit per unique TT)
+  const isClosed = variant === "closed";
+  const title = isClosed ? "Зачинені торгові точки" : "Торгові точки";
+  const HeaderIcon = isClosed ? DoorClosed : Store;
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [sortField, setSortField] = useState("visitedAt");
   const [sortDirection, setSortDirection] = useState("desc");
@@ -182,9 +189,9 @@ export function TradePointsTable({ data = [], allVisits = [], allBrands = [], sa
 
     const ws = XLSX.utils.json_to_sheet(exportData);
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, "Торгові точки");
+    XLSX.utils.book_append_sheet(wb, ws, isClosed ? "Зачинені ТТ" : "Торгові точки");
     const dateStr = new Date().toISOString().split("T")[0];
-    XLSX.writeFile(wb, `Торгові_точки_${dateStr}.xlsx`);
+    XLSX.writeFile(wb, `${isClosed ? "Зачинені_торгові_точки" : "Торгові_точки"}_${dateStr}.xlsx`);
   };
 
   // Column header styling helper
@@ -214,12 +221,19 @@ export function TradePointsTable({ data = [], allVisits = [], allBrands = [], sa
           className="flex items-center justify-between gap-3 cursor-pointer select-none group"
         >
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 group-hover:bg-indigo-500/20 transition-colors">
-              <Store className="h-4 w-4" />
+            <div className={`p-2 rounded-xl border transition-colors ${
+              isClosed
+                ? "bg-rose-500/10 border-rose-500/20 text-rose-400 group-hover:bg-rose-500/20"
+                : "bg-indigo-500/10 border-indigo-500/20 text-indigo-400 group-hover:bg-indigo-500/20"
+            }`}>
+              <HeaderIcon className="h-4 w-4" />
             </div>
             <div className="flex items-center gap-2.5">
-              <h2 className="text-base sm:text-lg font-bold tracking-tight text-white group-hover:text-indigo-300 transition-colors">
-                Торгові точки
+              <h2
+                className="text-base sm:text-lg font-bold tracking-tight text-white group-hover:text-indigo-300 transition-colors"
+                title={isClosed ? "Останній візит зі статусом «не працює». Дані цих ТТ не враховуються в аналітиці." : undefined}
+              >
+                {title}
               </h2>
               <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono bg-white/5 border border-white/10 text-muted-foreground">
                 {sortedRows.length} ТТ
@@ -442,7 +456,7 @@ export function TradePointsTable({ data = [], allVisits = [], allBrands = [], sa
                   {sortedRows.length === 0 ? (
                     <tr>
                       <td colSpan={15} className="py-8 text-center text-muted-foreground text-xs">
-                        Немає даних за обраними фільтрами
+                        {isClosed ? "Зачинених торгових точок за обраними фільтрами немає" : "Немає даних за обраними фільтрами"}
                       </td>
                     </tr>
                   ) : (

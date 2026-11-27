@@ -224,10 +224,11 @@ export function AnalyticsPage() {
   }, [filters.mainOrgs, data?.raw]);
 
   // Faceted filtering logic: calculate filteredData, countsData, optionsData, and visitsCountByDate
-  const { filteredData, countsData, optionsData, visitsCountByDate } = useMemo(() => {
+  const { filteredData, closedPoints, countsData, optionsData, visitsCountByDate } = useMemo(() => {
     if (!data?.raw) {
       return {
         filteredData: [],
+        closedPoints: [],
         countsData: {
           mainOrgs: {},
           managers: {},
@@ -327,6 +328,23 @@ export function AnalyticsPage() {
       testMgr(d) && testOrg(d) && testPt(d) && testObl(d) && testCity(d) && 
       testMf(d) && testCat(d) && testType(d) && testHf(d) && testPm(d) && testPres(d)
     );
+
+    // Зачинені ТТ (останній візит is_working = false): ті самі фільтри, крім «ЮНП: Так/Ні»;
+    // по одному рядку на ТТ — її останній візит
+    const closedSeen = new Set();
+    const closedPoints = [];
+    [...(data.closedRaw || [])]
+      .sort((a, b) => String(b.visitedAt || "").localeCompare(String(a.visitedAt || "")))
+      .filter(d =>
+        testDate(d) && testMainOrg(d) && testMgr(d) && testOrg(d) && testPt(d) && testObl(d) &&
+        testCity(d) && testMf(d) && testCat(d) && testType(d) && testHf(d) && testPm(d)
+      )
+      .forEach(d => {
+        const key = d.pointId || d.ttKey;
+        if (closedSeen.has(key)) return;
+        closedSeen.add(key);
+        closedPoints.push(d);
+      });
 
     // 2. Faceted counts for each directory (matches all OTHER filters)
     // Rule: For all filters, count the number of UNIQUE visits (unique trade points: ttKey).
@@ -577,6 +595,7 @@ export function AnalyticsPage() {
 
     return { 
       filteredData: filtered, 
+      closedPoints,
       countsData: counts, 
       optionsData: options,
       visitsCountByDate 
@@ -1274,6 +1293,15 @@ export function AnalyticsPage() {
                 <TradePointsTable 
                   data={latestFilteredVisits}
                   allVisits={data?.raw || []}
+                  allBrands={data?.allBrands || []}
+                  salesIndex={salesIndex}
+                />
+
+                {/* Зачинені ТТ — не враховуються в аналітиці */}
+                <TradePointsTable 
+                  variant="closed"
+                  data={closedPoints}
+                  allVisits={data?.closedRaw || []}
                   allBrands={data?.allBrands || []}
                   salesIndex={salesIndex}
                 />

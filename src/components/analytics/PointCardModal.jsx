@@ -327,6 +327,15 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
                   {point.org || point.orgName || "Без організації"}
                   {point.orgCode ? ` (${point.orgCode})` : ""}
                 </span>
+                {point.orgTtCount > 0 && (
+                  <span
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-indigo-500/10 border border-indigo-500/25 text-indigo-700 dark:text-indigo-300 font-semibold"
+                    title="Загальна кількість робочих торгових точок організації"
+                  >
+                    <Store className="h-3 w-3 shrink-0" />
+                    ТТ організації: {point.orgTtCount}
+                  </span>
+                )}
                 <span>•</span>
                 <span className="flex items-center gap-1">
                   <MapPin className="h-3.5 w-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
@@ -376,19 +385,19 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
                 </div>
               </div>
 
-              {/* Tile 2: Sales Highfoam */}
-              <div className="p-2.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-500/20 flex flex-col justify-between">
-                <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
+              {/* Tile 2: Sales Highfoam (сіра, як інші плитки) */}
+              <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex flex-col justify-between">
+                <div className="text-[11px] text-slate-500 dark:text-muted-foreground font-medium flex items-center gap-1">
                   <TrendingUp className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                   <span className="truncate">Продажі ЮНП</span>
                 </div>
                 <div className="my-0.5">
-                  <div className="text-base sm:text-lg font-bold text-emerald-700 dark:text-emerald-400 font-mono leading-none">
-                    {point.highfoamPP || 0} <span className="text-[10px] font-normal opacity-75">шт/міс</span>
+                  <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-mono leading-none">
+                    {point.highfoamPP || 0} <span className="text-[10px] text-slate-500 dark:text-muted-foreground font-normal">шт/міс</span>
                   </div>
                 </div>
-                <div className="text-[10px] text-emerald-700 dark:text-emerald-400/90 font-medium truncate">
-                  Частка: <strong>{sharePct}%</strong>
+                <div className="text-[10px] text-slate-500 dark:text-white/50 truncate">
+                  Частка: <strong className="text-slate-800 dark:text-white/90">{sharePct}%</strong>
                 </div>
               </div>
 

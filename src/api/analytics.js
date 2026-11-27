@@ -130,7 +130,7 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
   const brandCounts = {};
   const allVisits = visits || [];
   
-  const processedData = allVisits.map(v => {
+  const processedAll = allVisits.map(v => {
     const brandPresence = {};
 
     brandNames.forEach(bn => {
@@ -236,6 +236,23 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
     };
   });
 
+  // Зачинені ТТ: статус точки — з ОСТАННЬОГО візиту (visits.is_working = false).
+  // Дані зачинених ТТ не потрапляють в аналітику; їх показуємо окремою таблицею «Зачинені торгові точки».
+  const ttKeyOf = (d) => d.pointId || d.ttKey;
+  const latestByTt = new Map();
+  processedAll.forEach(d => {
+    const k = ttKeyOf(d);
+    const cur = latestByTt.get(k);
+    if (!cur || String(d.visitedAt || "") > String(cur.visitedAt || "")) latestByTt.set(k, d);
+  });
+  const closedKeys = new Set([...latestByTt].filter(([, d]) => d.isWorking === false).map(([k]) => k));
+  const processedData = processedAll.filter(d => !closedKeys.has(ttKeyOf(d)));
+  const closedRaw = processedAll.filter(d => closedKeys.has(ttKeyOf(d)));
+  const closedCountByOrg = new Map();
+  [...latestByTt].forEach(([k, d]) => {
+    if (closedKeys.has(k) && d.orgId) closedCountByOrg.set(d.orgId, (closedCountByOrg.get(d.orgId) || 0) + 1);
+  });
+
   const sortedBrands = Object.entries(brandCounts)
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count);
@@ -255,16 +272,19 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
 
   const categories = ["A", "B", "C", "D"];
 
-  // Кількість ТТ по організації: з таблиці tt, а якщо вона недоступна — унікальні ТТ з візитів
+  // Кількість ТТ по організації (лише робочі): з таблиці tt мінус зачинені, а якщо таблиця
+  // недоступна — унікальні робочі ТТ з візитів
   const ttKeysByOrg = new Map();
   processedData.forEach(d => {
     const k = d.orgId || d.org;
     if (!ttKeysByOrg.has(k)) ttKeysByOrg.set(k, new Set());
     ttKeysByOrg.get(k).add(d.pointId || d.ttKey);
   });
-  processedData.forEach(d => {
+  [...processedData, ...closedRaw].forEach(d => {
     const fromVisits = ttKeysByOrg.get(d.orgId || d.org)?.size || 0;
-    const fromTable = d.orgId ? (ttCountByOrgId.get(d.orgId) || 0) : 0;
+    const fromTable = d.orgId
+      ? Math.max(0, (ttCountByOrgId.get(d.orgId) || 0) - (closedCountByOrg.get(d.orgId) || 0))
+      : 0;
     d.orgTtCount = Math.max(fromTable, fromVisits);
   });
 
@@ -280,6 +300,7 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
 
   return {
     raw: processedData,
+    closedRaw,
     brands: sortedBrands,
     brandNames,
     allBrands: allBrands || [],
@@ -357,6 +378,13 @@ export async function exportFullRawVisits({ userId = null, isSalesOnly = false }
     return [];
   }
 
+  // Зачинені ТТ (останній візит is_working = false) не потрапляють у вивантаження аналітики
+  const latestStatus = new Map(); // visits відсортовані за visited_at DESC
+  (visits || []).forEach(v => {
+    if (v.tt_id && !latestStatus.has(v.tt_id)) latestStatus.set(v.tt_id, v.is_working);
+  });
+  const workingVisits = (visits || []).filter(v => !v.tt_id || latestStatus.get(v.tt_id) !== false);
+
   const { data: allBrands } = await supabase
     .from("brands")
     .select("name, is_highfoam, is_pm");
@@ -367,7 +395,7 @@ export async function exportFullRawVisits({ userId = null, isSalesOnly = false }
     .order("sort_order", { ascending: true });
     
   return {
-    visits: visits || [],
+    visits: workingVisits,
     brandsInfo: allBrands || [],
     manufacturers: mfs ? mfs.map(m => m.name) : []
   };
