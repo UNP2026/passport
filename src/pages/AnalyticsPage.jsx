@@ -174,14 +174,18 @@ export function AnalyticsPage() {
   }, [orgFilteredSalesRows, filters.managers]);
 
   // Індекс фактичних продажів за обраний період (середнє за місяць).
+  // У «Ключова аналітика» та «Аналіз по моделях» — лише продажі, де І організація, І модель є в CRM
+  // (розбіжності — у розділі «Аналіз фактичних продаж» і червоних плитках карточки ТТ).
   // Показники по організації (org, orgBrand, orgModels) — без фільтра «Менеджер»:
   // «Фактичні продажі по організації» = продажі всієї організації незалежно від менеджера.
+  // orgModels (плитки карточки ТТ) — з усіма моделями, у т.ч. відсутніми в CRM.
   const salesIndex = useMemo(() => {
     const months = filters.salesMonths || [];
-    const byManager = buildSalesIndex(filteredSalesRows, months);
-    if (orgFilteredSalesRows === filteredSalesRows) return byManager;
-    const byOrg = buildSalesIndex(orgFilteredSalesRows, months);
-    return { ...byManager, org: byOrg.org, orgBrand: byOrg.orgBrand, orgModels: byOrg.orgModels };
+    const inCrm = (r) => r.org_in_crm && r.model_in_crm;
+    const byManager = buildSalesIndex(filteredSalesRows.filter(inCrm), months);
+    const byOrg = buildSalesIndex(orgFilteredSalesRows.filter(inCrm), months);
+    const byOrgAllModels = buildSalesIndex(orgFilteredSalesRows, months);
+    return { ...byManager, org: byOrg.org, orgBrand: byOrg.orgBrand, orgModels: byOrgAllModels.orgModels };
   }, [filteredSalesRows, orgFilteredSalesRows, filters.salesMonths]);
 
   // Automatically prune orgs or points that belong to a disabled main organization so they don't conflict
