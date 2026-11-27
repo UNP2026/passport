@@ -36,7 +36,12 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
       const withoutUs = managerVisits.filter(v => !v.isCooperating).length;
       // Фактичні продажі менеджера (IT-Enterprise) за «Період продаж», середнє за місяць
       const userId = managerVisits.find(v => v.authorUserId)?.authorUserId || null;
-      const actualSales = salesIndex.manager(userId, agentName);
+      // = сума по організаціях ТТ менеджера з таблиці «Торгові точки» (ті самі фільтри),
+      // щоб збігалося з «Фактичні продажі по менеджеру» у «Торгові точки»
+      const orgCodes = [...new Set(managerVisits.map(v => v.orgCode).filter(Boolean))];
+      const actualSales = orgCodes.reduce((acc, code) => acc + salesIndex.managerOrg(userId, code), 0);
+      // Усі продажі менеджера (усі організації в CRM) — для підказки
+      const actualSalesAllOrgs = salesIndex.manager(userId, agentName);
 
       return {
         name: agentName,
@@ -47,6 +52,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
         growthPotential,
         withoutUs,
         actualSales,
+        actualSalesAllOrgs,
       };
     });
 
@@ -116,6 +122,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
       "Потенціал": r.potential,
       "Продажі ЮНП": r.sales,
       [`Фактичні продажі (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualSales),
+      [`Фактичні продажі, усі організації (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualSalesAllOrgs),
       "Частка ЮНП": formatPct(r.sharePct),
       "Потенціал зростання": r.growthPotential,
       "Без ЮНП": r.withoutUs,
@@ -267,7 +274,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
 
                   <th
                     onClick={() => handleSort("actualSales")}
-                    title={`Фактичні продажі менеджера з IT-Enterprise, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
+                    title={`Фактичні продажі менеджера з IT-Enterprise по організаціях його ТТ за поточними фільтрами (як у «Торгові точки»), шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
                     className={getHeaderClass("actualSales", "text-center")}
                   >
                     Фактичні продажі
@@ -335,7 +342,10 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
 
                       {/* Фактичні продажі (IT-Enterprise) */}
                       <td className={getCellClass("actualSales") + " font-mono"}>
-                        <span className={row.actualSales ? "text-emerald-300" : "text-muted-foreground"}>
+                        <span
+                          className={row.actualSales ? "text-emerald-300" : "text-muted-foreground"}
+                          title={`По організаціях ТТ у таблиці: ${formatSales(row.actualSales)} шт · усі продажі менеджера (усі організації в CRM): ${formatSales(row.actualSalesAllOrgs)} шт`}
+                        >
                           {formatSales(row.actualSales)}
                         </span>
                       </td>
