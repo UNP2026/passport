@@ -34,14 +34,13 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
       const sharePct = potential > 0 ? (sales / potential) * 100 : 0;
       const growthPotential = Math.max(0, potential - sales);
       const withoutUs = managerVisits.filter(v => !v.isCooperating).length;
-      // Фактичні продажі менеджера (IT-Enterprise) за «Період продаж», середнє за місяць
+      // Фактичні продажі менеджера (IT-Enterprise) за «Період продаж», середнє за місяць.
+      // Межі — організації та менеджери з візитів; фільтри за атрибутами ТТ (місто, область, тип…) не впливають.
       const userId = managerVisits.find(v => v.authorUserId)?.authorUserId || null;
-      // = сума по організаціях ТТ менеджера з таблиці «Торгові точки» (ті самі фільтри),
-      // щоб збігалося з «Фактичні продажі по менеджеру» у «Торгові точки»
+      const actualSales = salesIndex.manager(userId, agentName);
+      // Лише по організаціях ТТ цього менеджера у таблиці «Торгові точки» — для підказки
       const orgCodes = [...new Set(managerVisits.map(v => v.orgCode).filter(Boolean))];
-      const actualSales = orgCodes.reduce((acc, code) => acc + salesIndex.managerOrg(userId, code), 0);
-      // Усі продажі менеджера (усі організації в CRM) — для підказки
-      const actualSalesAllOrgs = salesIndex.manager(userId, agentName);
+      const actualSalesTtOrgs = orgCodes.reduce((acc, code) => acc + salesIndex.managerOrg(userId, code), 0);
 
       return {
         name: agentName,
@@ -52,7 +51,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
         growthPotential,
         withoutUs,
         actualSales,
-        actualSalesAllOrgs,
+        actualSalesTtOrgs,
       };
     });
 
@@ -122,7 +121,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
       "Потенціал": r.potential,
       "Продажі ЮНП": r.sales,
       [`Фактичні продажі (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualSales),
-      [`Фактичні продажі, усі організації (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualSalesAllOrgs),
+      [`Фактичні продажі, по організаціях ТТ менеджера в таблиці (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualSalesTtOrgs),
       "Частка ЮНП": formatPct(r.sharePct),
       "Потенціал зростання": r.growthPotential,
       "Без ЮНП": r.withoutUs,
@@ -274,7 +273,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
 
                   <th
                     onClick={() => handleSort("actualSales")}
-                    title={`Фактичні продажі менеджера з IT-Enterprise по організаціях його ТТ за поточними фільтрами (як у «Торгові точки»), шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
+                    title={`Фактичні продажі менеджера з IT-Enterprise по організаціях з візитів (фільтри місто/область/тип ТТ не впливають), шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
                     className={getHeaderClass("actualSales", "text-center")}
                   >
                     Фактичні продажі
@@ -344,7 +343,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
                       <td className={getCellClass("actualSales") + " font-mono"}>
                         <span
                           className={row.actualSales ? "text-emerald-300" : "text-muted-foreground"}
-                          title={`По організаціях ТТ у таблиці: ${formatSales(row.actualSales)} шт · усі продажі менеджера (усі організації в CRM): ${formatSales(row.actualSalesAllOrgs)} шт`}
+                          title={`Усі продажі менеджера по організаціях з візитів: ${formatSales(row.actualSales)} шт · з них по організаціях його ТТ у таблиці: ${formatSales(row.actualSalesTtOrgs)} шт`}
                         >
                           {formatSales(row.actualSales)}
                         </span>

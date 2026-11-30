@@ -179,14 +179,32 @@ export function AnalyticsPage() {
   // Показники по організації (org, orgBrand, orgModels) — без фільтра «Менеджер»:
   // «Фактичні продажі по організації» = продажі всієї організації незалежно від менеджера.
   // orgModels (плитки карточки ТТ) — з усіма моделями, у т.ч. відсутніми в CRM.
+  // Межі фактичних продажів для аналітики — лише те, що є у візитах (робочі ТТ, data.raw):
+  // організації, до яких прив'язані ТТ з візитами, і менеджери, які мають візити.
+  // Фільтри за атрибутами візиту/ТТ (місто, область, тип ТТ, період візитів тощо) на продажі не впливають:
+  // у продажах немає адрес і розрізу по точках — лише головна організація + менеджер.
+  const salesScope = useMemo(() => {
+    const raw = data?.raw || [];
+    const norm = (x) => (x || "").trim().toLowerCase();
+    return {
+      orgCodes: new Set(raw.map(d => d.orgCode).filter(Boolean)),
+      managerIds: new Set(raw.map(d => d.authorUserId).filter(Boolean)),
+      managerNames: new Set(raw.map(d => norm(d.agent)).filter(Boolean)),
+      norm,
+    };
+  }, [data?.raw]);
+
   const salesIndex = useMemo(() => {
     const months = filters.salesMonths || [];
-    const inCrm = (r) => r.org_in_crm && r.model_in_crm;
+    const { orgCodes, managerIds, managerNames, norm } = salesScope;
+    const inCrm = (r) => r.org_in_crm && r.model_in_crm
+      && orgCodes.has(r.org_code)
+      && (managerIds.has(r.manager_user_id) || managerNames.has(norm(r.manager_name)));
     const byManager = buildSalesIndex(filteredSalesRows.filter(inCrm), months);
     const byOrg = buildSalesIndex(orgFilteredSalesRows.filter(inCrm), months);
     const byOrgAllModels = buildSalesIndex(orgFilteredSalesRows, months);
     return { ...byManager, org: byOrg.org, orgBrand: byOrg.orgBrand, orgModels: byOrgAllModels.orgModels };
-  }, [filteredSalesRows, orgFilteredSalesRows, filters.salesMonths]);
+  }, [filteredSalesRows, orgFilteredSalesRows, filters.salesMonths, salesScope]);
 
   // Automatically prune orgs or points that belong to a disabled main organization so they don't conflict
   useEffect(() => {

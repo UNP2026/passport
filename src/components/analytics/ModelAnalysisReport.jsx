@@ -390,7 +390,7 @@ export function ModelAnalysisReport({
                       className={`p-3 text-center font-semibold cursor-pointer hover:text-white transition-colors ${
                         hfSortField === "actualSales" ? "text-indigo-400 font-bold bg-indigo-500/5" : ""
                       }`}
-                      title={`Фактичні продажі моделі з IT-Enterprise, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
+                      title={`Фактичні продажі моделі з IT-Enterprise по організаціях і менеджерах з візитів, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>Факт. продажі</span>
@@ -515,7 +515,7 @@ export function ModelAnalysisReport({
                       className={`p-3 text-center font-semibold cursor-pointer hover:text-white transition-colors ${
                         privatSortField === "actualSales" ? "text-purple-400 font-bold bg-purple-500/5" : ""
                       }`}
-                      title={`Фактичні продажі моделі з IT-Enterprise, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
+                      title={`Фактичні продажі моделі з IT-Enterprise по організаціях і менеджерах з візитів, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
                     >
                       <div className="flex items-center justify-center gap-1">
                         <span>Факт. продажі</span>
