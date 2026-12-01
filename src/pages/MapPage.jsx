@@ -173,7 +173,11 @@ export function MapPage() {
     }
   };
 
-  const createCustomIcon = (style, count = 1, isCompetitor = false) => {
+  // Позначка «Зачинена ТТ»: білий прямокутник у червоному колі
+  const closedBadgeSvg = (size = 14) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" width="${size}" height="${size}"><circle cx="8" cy="8" r="7.25" fill="#dc2626" stroke="white" stroke-width="1.5"/><rect x="3.5" y="6.5" width="9" height="3" rx="0.6" fill="white"/></svg>`;
+
+  const createCustomIcon = (style, count = 1, isCompetitor = false, isClosed = false) => {
     const svg = `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24">
         ${getShapeSvg(style.shape, style.color)}
@@ -198,12 +202,22 @@ export function MapPage() {
       `;
     }
 
+    let closedHtml = '';
+    if (isClosed) {
+      closedHtml = `
+        <div style="position: absolute; bottom: -5px; left: -5px; width: 15px; height: 15px; line-height: 0; z-index: 12;" title="Зачинена торгова точка">
+          ${closedBadgeSvg(15)}
+        </div>
+      `;
+    }
+
     return L.divIcon({
       className: "custom-leaflet-icon",
       html: `<div style="position: relative; width: 24px; height: 24px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));">
                ${svg}
                ${badgeHtml}
                ${competitorHtml}
+               ${closedHtml}
              </div>`,
       iconSize: [24, 24],
       iconAnchor: [12, 12],
@@ -313,12 +327,14 @@ export function MapPage() {
             // Or maybe if ALL are competitors? Let's say if the first one is, or if all are.
             // A point is a competitor if it doesn't cooperate.
             const isCompetitor = group.every(tt => tt.isCooperating === false);
+            // Зачинена — якщо всі ТТ за цією адресою зачинені (останній візит is_working = false)
+            const isClosed = group.every(tt => tt.isClosed);
 
             return (
               <Marker 
                 key={index} 
                 position={[firstTt.lat, firstTt.lng]}
-                icon={createCustomIcon(style, count, isCompetitor)}
+                icon={createCustomIcon(style, count, isCompetitor, isClosed)}
               >
                 <Popup className="custom-popup" maxWidth={320} minWidth={280}>
                   <div className="p-1 max-h-[350px] overflow-y-auto custom-scrollbar pr-2">
@@ -335,6 +351,12 @@ export function MapPage() {
                       {group.map((tt, i) => (
                         <div key={tt.id} className={i > 0 ? "pt-4 border-t border-gray-100" : ""}>
                           <h3 className="font-bold text-base mb-1">{tt.name}</h3>
+                          {tt.isClosed && (
+                            <div className="inline-flex items-center gap-1.5 mb-2 px-2 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-xs font-semibold">
+                              <span className="inline-flex" dangerouslySetInnerHTML={{ __html: closedBadgeSvg(12) }} />
+                              Зачинена (за останнім візитом)
+                            </div>
+                          )}
                           {count === 1 && <p className="text-sm text-gray-600 mb-2">{tt.address}</p>}
                           
                           <div className="space-y-1 text-sm">
@@ -390,6 +412,10 @@ export function MapPage() {
                 <span className="text-sm font-medium text-gray-700">{type}</span>
               </div>
             ))}
+          </div>
+          <div className="mt-3 pt-3 border-t border-gray-200 flex items-center gap-3">
+            <div className="w-5 h-5 flex items-center justify-center" dangerouslySetInnerHTML={{ __html: closedBadgeSvg(16) }} />
+            <span className="text-sm font-medium text-gray-700">Зачинена ТТ</span>
           </div>
         </div>
       </div>

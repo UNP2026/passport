@@ -27,6 +27,7 @@ export async function fetchMapData() {
       tt_id,
       visited_at,
       is_cooperating,
+      is_working,
       author:user_profiles!visits_author_user_id_fkey ( full_name ),
       price_type_id,
       tt_type_id,
@@ -81,7 +82,8 @@ export async function fetchMapData() {
         lastVisitManager: null,
         lastVisitPrice: null,
         brands: [],
-        isCooperating: false
+        isCooperating: false,
+        isClosed: false // останній візит: is_working = false
       });
     }
   });
@@ -97,6 +99,7 @@ export async function fetchMapData() {
         tt.lastVisitPrice = priceMap.get(v.price_type_id) || "Не вказано";
         tt.typeName = typeMap.get(v.tt_type_id) || "Інше";
         tt.isCooperating = v.is_cooperating === true;
+        tt.isClosed = v.is_working === false;
         
         if (v.visit_brands && v.visit_brands.length > 0) {
           tt.brands = v.visit_brands.map(vb => vb.brand?.name).filter(Boolean);
