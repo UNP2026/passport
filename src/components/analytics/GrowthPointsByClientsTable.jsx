@@ -173,7 +173,7 @@ export function GrowthPointsByClientsTable({ data = [] }) {
       "Менеджер": r.manager,
       "Кількість ТТ": r.ttCount,
       "Потенціал": r.potential,
-      "Продажі ЮНП": r.sales,
+      "Потенціальні продажі ЮНП": r.sales,
       "Частка ЮНП": formatPct(r.sharePct),
       "Потенціал зростання": r.growthPotential,
       "Інші постачальники": r.otherSuppliers,
@@ -185,7 +185,7 @@ export function GrowthPointsByClientsTable({ data = [] }) {
       "Менеджер": "",
       "Кількість ТТ": totals.totalTtCount,
       "Потенціал": totals.totalPotential,
-      "Продажі ЮНП": totals.totalSales,
+      "Потенціальні продажі ЮНП": totals.totalSales,
       "Частка ЮНП": formatPct(totals.totalSharePct),
       "Потенціал зростання": totals.totalGrowthPotential,
       "Інші постачальники": "",
@@ -359,10 +359,10 @@ export function GrowthPointsByClientsTable({ data = [] }) {
 
                   <th
                     onClick={() => handleSort("sales")}
-                    title="Продажі ЮНП"
+                    title="Потенціальні продажі ЮНП"
                     className={getHeaderClass("sales", "text-center")}
                   >
-                    Продажі ЮНП
+                    Потенціальні продажі ЮНП
                   </th>
 
                   <th
@@ -441,7 +441,7 @@ export function GrowthPointsByClientsTable({ data = [] }) {
                           {row.potential.toLocaleString("uk-UA")}
                         </td>
 
-                        {/* Продажі ЮНП */}
+                        {/* Потенціальні продажі ЮНП */}
                         <td className={getCellClass("sales") + " font-mono"}>
                           {row.sales.toLocaleString("uk-UA")}
                         </td>

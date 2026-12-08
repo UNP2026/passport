@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Store, Download, ChevronDown, ChevronUp, Search, ExternalLink, DoorClosed } from "lucide-react";
 import * as XLSX from "xlsx";
 import { PointCardModal } from "./PointCardModal";
-import { EMPTY_SALES_INDEX, formatSales, salesForExcel, salesPeriodLabel } from "../../lib/salesUtils";
+import { EMPTY_SALES_INDEX, formatSales, salesForExcel, salesLabel } from "../../lib/salesUtils";
 
 /**
  * variant="closed" — «Зачинені торгові точки»: ТТ, у яких останній візит має статус «не працює»
@@ -175,9 +175,9 @@ export function TradePointsTable({ data = [], allVisits = [], allBrands = [], sa
       "Місто": r.city,
       "Кіл-ть ТТ": r.orgTtCount,
       "Загальний потенціал точки": r.totalPP,
-      "Продажі ЮНП": r.highfoamPP,
-      [`Фактичні продажі по менеджеру (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualByManager),
-      [`Фактичні продажі по організації (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualByOrg),
+      "Потенціальні продажі ЮНП": r.highfoamPP,
+      [`Фактичні продажі по менеджеру (${salesLabel(salesIndex)})`]: salesForExcel(r.actualByManager),
+      [`Фактичні продажі по організації (${salesLabel(salesIndex)})`]: salesForExcel(r.actualByOrg),
       "Кількість спальних місць": r.totalKV,
       "Кількість спальних місць ЮНП": r.highfoamKV,
       "Продає подушки": r.sellsPillows,
@@ -371,15 +371,15 @@ export function TradePointsTable({ data = [], allVisits = [], allBrands = [], sa
 
                     <th
                       onClick={() => handleSort("highfoamPP")}
-                      title="Продажі ЮНП"
+                      title="Потенціальні продажі ЮНП"
                       className={getHeaderClass("highfoamPP", "text-center")}
                     >
-                      Продажі ЮНП
+                      Потенціальні продажі ЮНП
                     </th>
 
                     <th
                       onClick={() => handleSort("actualByManager")}
-                      title={`Фактичні продажі менеджера ТТ по організації ТТ, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
+                      title={`Фактичні продажі менеджера ТТ по організації ТТ, шт (${salesLabel(salesIndex)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
                       className={getHeaderClass("actualByManager", "text-center")}
                     >
                       Фактичні продажі по менеджеру
@@ -387,7 +387,7 @@ export function TradePointsTable({ data = [], allVisits = [], allBrands = [], sa
 
                     <th
                       onClick={() => handleSort("actualByOrg")}
-                      title={`Фактичні продажі організації ТТ (усі менеджери), шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
+                      title={`Фактичні продажі організації ТТ (усі менеджери), шт (${salesLabel(salesIndex)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
                       className={getHeaderClass("actualByOrg", "text-center")}
                     >
                       Фактичні продажі по організації
@@ -504,7 +504,7 @@ export function TradePointsTable({ data = [], allVisits = [], allBrands = [], sa
                           {row.totalPP.toLocaleString("uk-UA")}
                         </td>
 
-                        {/* Продажі ЮНП */}
+                        {/* Потенціальні продажі ЮНП */}
                         <td className={getCellClass("highfoamPP") + " font-mono"}>
                           {row.highfoamPP.toLocaleString("uk-UA")}
                         </td>

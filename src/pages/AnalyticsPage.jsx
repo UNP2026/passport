@@ -62,6 +62,7 @@ export function AnalyticsPage() {
     pmModels: [],
     presence: "all", // "all" | "yes" | "no"
     salesMonths: [], // Період продаж: ["2026-10"] або діапазон місяців (→ середнє за місяць)
+    salesModels: "crm", // Факт. продажі: "crm" — лише моделі, наявні в CRM; "all" — усі моделі з продажів
   });
 
   const [data, setData] = useState(null);
@@ -124,6 +125,7 @@ export function AnalyticsPage() {
       pmModels: [],
       presence: "all",
       salesMonths: defaultSalesMonths(sales.months),
+      salesModels: "crm",
     });
   };
 
@@ -194,17 +196,22 @@ export function AnalyticsPage() {
     };
   }, [data?.raw]);
 
+  // Перемикач «Всі моделі»: у ключовій аналітиці враховуються й моделі, відсутні в CRM.
+  // Не діє, якщо обрано конкретні моделі (Highfoam / Privat) — тоді лише ці моделі.
+  // На «Аналіз по моделях» не впливає: там показники по моделях CRM (brand / orgBrand за brand_id).
+  const salesAllModels = filters.salesModels === "all" && !filters.hfModels?.length && !filters.pmModels?.length;
+
   const salesIndex = useMemo(() => {
     const months = filters.salesMonths || [];
     const { orgCodes, managerIds, managerNames, norm } = salesScope;
-    const inCrm = (r) => r.org_in_crm && r.model_in_crm
+    const inCrm = (r) => r.org_in_crm && (salesAllModels || r.model_in_crm)
       && orgCodes.has(r.org_code)
       && (managerIds.has(r.manager_user_id) || managerNames.has(norm(r.manager_name)));
     const byManager = buildSalesIndex(filteredSalesRows.filter(inCrm), months);
     const byOrg = buildSalesIndex(orgFilteredSalesRows.filter(inCrm), months);
     const byOrgAllModels = buildSalesIndex(orgFilteredSalesRows, months);
-    return { ...byManager, org: byOrg.org, orgBrand: byOrg.orgBrand, orgModels: byOrgAllModels.orgModels };
-  }, [filteredSalesRows, orgFilteredSalesRows, filters.salesMonths, salesScope]);
+    return { ...byManager, org: byOrg.org, orgBrand: byOrg.orgBrand, orgModels: byOrgAllModels.orgModels, allModels: salesAllModels };
+  }, [filteredSalesRows, orgFilteredSalesRows, filters.salesMonths, salesScope, salesAllModels]);
 
   // Automatically prune orgs or points that belong to a disabled main organization so they don't conflict
   useEffect(() => {
@@ -712,7 +719,7 @@ export function AnalyticsPage() {
         icon: TrendingUp,
         color: "text-amber-400 bg-amber-500/10 border-amber-500/20",
         mainValue: `${ourSales.toLocaleString('uk-UA')} шт`,
-        mainLabel: `Продажі ЮНП (${salesSharePct}%)`,
+        mainLabel: `Потенціальні продажі ЮНП (${salesSharePct}%)`,
         metrics: [
           { label: "Потенціал ринку", value: `${marketPotential.toLocaleString('uk-UA')} шт` },
           { label: "Потенціал росту", value: `+${growthPotential.toLocaleString('uk-UA')} шт`, highlight: true }

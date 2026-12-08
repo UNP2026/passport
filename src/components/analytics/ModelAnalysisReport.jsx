@@ -286,7 +286,7 @@ export function ModelAnalysisReport({
         "Менеджер": p.agentName,
         "Присутність ЮНП": p.isCooperating ? "Так" : "Ні",
         "Потенціал (PP)": p.totalPP,
-        "Продажі ЮНП": p.highfoamPP,
+        "Потенціальні продажі ЮНП": p.highfoamPP,
         "Фактичні продажі по менеджеру": salesForExcel(p.actualByManager),
         "Фактичні продажі по організації": salesForExcel(p.actualByOrg),
         "Статус моделі": presenceFilter === "present" ? "Присутня" : "Відсутня"
@@ -667,7 +667,7 @@ export function ModelAnalysisReport({
                     { f: "agentName", label: "Менеджер", align: "text-left" },
                     { f: "isCooperating", label: "Присутність ЮНП" },
                     { f: "totalPP", label: "Потенціал (PP)" },
-                    { f: "highfoamPP", label: "Продажі ЮНП" },
+                    { f: "highfoamPP", label: "Потенціальні продажі ЮНП" },
                     { f: "actualByManager", label: "Факт. продажі по менеджеру",
                       title: `Фактичні продажі моделі «${activeModel.name}» менеджером ТТ по організації ТТ, шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})` },
                     { f: "actualByOrg", label: "Факт. продажі по організації",
@@ -777,7 +777,7 @@ export function ModelAnalysisReport({
                         {point.totalPP}
                       </td>
 
-                      {/* Продажі ЮНП */}
+                      {/* Потенціальні продажі ЮНП */}
                       <td className="p-3 text-center font-mono font-medium text-indigo-300">
                         {point.highfoamPP}
                       </td>

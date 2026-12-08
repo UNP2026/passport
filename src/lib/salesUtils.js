@@ -14,6 +14,11 @@ export const monthFull = (m) => {
 };
 
 /** Підпис обраного періоду: «жов 2026» або «січ 2026 – бер 2026 (сер. за 3 міс.)» */
+/** Підпис періоду + режим моделей («усі моделі», якщо увімкнено перемикач «Всі моделі») */
+export function salesLabel(index = {}) {
+  return salesPeriodLabel(index.months || []) + (index.allModels ? ", усі моделі" : "");
+}
+
 export function salesPeriodLabel(months = []) {
   if (!months.length) return "—";
   const sorted = [...months].sort();

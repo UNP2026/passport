@@ -282,6 +282,9 @@ function useFilterActions({ filters, setFilters, isSales, salesMonthsAvailable =
   const updatePeriod = (period) => setFilters(prev => ({ ...prev, period }));
   const updateSalesMonths = (salesMonths) => setFilters(prev => ({ ...prev, salesMonths }));
   const updateMainOrgs = (mainOrgs) => setFilters(prev => ({ ...prev, mainOrgs }));
+  const updateSalesModels = (salesModels) => setFilters(prev => ({ ...prev, salesModels }));
+  // «Всі моделі» не діє, якщо обрано конкретні моделі Highfoam / Privat
+  const salesModelsLocked = !!(filters.hfModels?.length || filters.pmModels?.length);
 
   const updateFilterArray = (key, values) => {
     setFilters(prev => {
@@ -317,6 +320,12 @@ function useFilterActions({ filters, setFilters, isSales, salesMonthsAvailable =
       onRemove: () => updateSalesMonths(defaultSalesMonths(salesMonthsAvailable)),
     });
   }
+  if (filters.salesModels === "all" && !salesModelsLocked) {
+    chips.push({
+      id: "salesModels", icon: Receipt, label: "Факт. продажі", value: "Всі моделі",
+      onRemove: () => updateSalesModels("crm"),
+    });
+  }
   if (filters.mainOrgs && filters.mainOrgs.length < ALL_MAIN_ORG_CODES.length) {
     chips.push({
       id: "mainOrgs", icon: Building2, label: "Основні орг",
@@ -335,7 +344,7 @@ function useFilterActions({ filters, setFilters, isSales, salesMonthsAvailable =
     });
   }
 
-  return { updatePeriod, updateSalesMonths, updateMainOrgs, updateFilterArray, updatePresence, visibleFilters, chips };
+  return { updatePeriod, updateSalesMonths, updateMainOrgs, updateSalesModels, salesModelsLocked, updateFilterArray, updatePresence, visibleFilters, chips };
 }
 
 function FilterChip({ chip }) {
@@ -364,7 +373,7 @@ export function AnalyticsFilters({
   salesMonthsAvailable = [],
   className = "mb-6",
 }) {
-  const { updatePeriod, updateSalesMonths, updateMainOrgs, updateFilterArray, updatePresence, visibleFilters, chips } =
+  const { updatePeriod, updateSalesMonths, updateMainOrgs, updateSalesModels, salesModelsLocked, updateFilterArray, updatePresence, visibleFilters, chips } =
     useFilterActions({ filters, setFilters, isSales, salesMonthsAvailable });
   const isHighfoamSelected = (filters.manufacturers || []).some(isHighfoamName);
   const activeCount = chips.length;
@@ -421,6 +430,35 @@ export function AnalyticsFilters({
           selected={filters.salesMonths || []}
           onChange={updateSalesMonths}
         />
+
+        {/* Фактичні продажі: лише моделі, наявні в CRM, або всі моделі з продажів */}
+        <div
+          className={`inline-flex items-center bg-white/[0.04] p-0.5 rounded-xl border border-white/10 h-9 shrink-0 ${salesModelsLocked ? "opacity-40" : ""}`}
+          title={salesModelsLocked
+            ? "Обрано конкретні моделі Highfoam / Privat — фактичні продажі рахуються лише по них"
+            : "Які моделі враховувати у фактичних продажах (Ключова аналітика). «Аналіз по моделях» — завжди моделі CRM"}
+        >
+          <span className="text-[11px] text-muted-foreground px-2 font-medium hidden sm:inline">Факт:</span>
+          {[
+            { v: "crm", label: "Наявні в CRM" },
+            { v: "all", label: "Всі моделі" },
+          ].map(o => {
+            const active = (salesModelsLocked ? "crm" : (filters.salesModels || "crm")) === o.v;
+            return (
+              <button
+                key={o.v}
+                type="button"
+                disabled={salesModelsLocked}
+                onClick={() => updateSalesModels(o.v)}
+                className={`px-2.5 py-1 text-xs font-medium rounded-lg transition-all whitespace-nowrap ${
+                  salesModelsLocked ? "cursor-not-allowed" : ""
+                } ${active ? "bg-indigo-600 text-white shadow" : "text-muted-foreground hover:text-white"}`}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Основні організації (543, 24169, 31460, 29213, 156735) */}
         <MainOrgsFilterDropdown

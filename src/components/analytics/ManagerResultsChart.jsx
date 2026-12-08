@@ -111,7 +111,7 @@ export function ManagerResultsChart({ rows = [] }) {
                 tick={{ fill: "#94a3b8" }}
               />
 
-              {/* Right Y Axis: Продажі ЮНП */}
+              {/* Right Y Axis: Потенціальні продажі ЮНП */}
               <YAxis
                 yAxisId="right"
                 orientation="right"
@@ -152,12 +152,12 @@ export function ManagerResultsChart({ rows = [] }) {
                 />
               </Bar>
 
-              {/* 2. Лінія: Продажі ЮНП (теракотова/червона лінія з квадратними маркерами на правій осі) */}
+              {/* 2. Лінія: Потенціальні продажі ЮНП (теракотова/червона лінія з квадратними маркерами на правій осі) */}
               <Line
                 yAxisId="right"
                 type="linear"
                 dataKey="sales"
-                name="Продажі ЮНП"
+                name="Потенціальні продажі ЮНП"
                 stroke="#b84545"
                 strokeWidth={3}
                 dot={{

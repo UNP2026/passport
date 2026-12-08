@@ -389,7 +389,7 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
               <div className="p-2.5 rounded-xl bg-slate-50 dark:bg-white/[0.03] border border-slate-200 dark:border-white/10 flex flex-col justify-between">
                 <div className="text-[11px] text-slate-500 dark:text-muted-foreground font-medium flex items-center gap-1">
                   <TrendingUp className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                  <span className="truncate">Продажі ЮНП</span>
+                  <span className="truncate">Потенціальні продажі ЮНП</span>
                 </div>
                 <div className="my-0.5">
                   <div className="text-base sm:text-lg font-bold text-slate-900 dark:text-white font-mono leading-none">
@@ -748,7 +748,7 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
                           <span className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-white/80" title="Загальний потенціал">
                             ПП: <strong>{visitItem.totalPP || 0}</strong>
                           </span>
-                          <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-semibold" title="Продажі ЮНП">
+                          <span className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-semibold" title="Потенціальні продажі ЮНП">
                             ЮНП: <strong>{visitItem.highfoamPP || 0}</strong>
                           </span>
                         </div>

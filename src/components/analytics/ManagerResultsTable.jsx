@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { Users, Download, ChevronDown, ChevronUp } from "lucide-react";
 import * as XLSX from "xlsx";
 import { ManagerResultsChart } from "./ManagerResultsChart";
-import { EMPTY_SALES_INDEX, formatSales, salesForExcel, salesPeriodLabel } from "../../lib/salesUtils";
+import { EMPTY_SALES_INDEX, formatSales, salesForExcel, salesLabel } from "../../lib/salesUtils";
 
 export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY_SALES_INDEX }) {
   // data is latestFilteredVisits (one latest visit per unique TT)
@@ -119,9 +119,9 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
       "Менеджер": r.name,
       "Кількість ТТ": r.ttCount,
       "Потенціал": r.potential,
-      "Продажі ЮНП": r.sales,
-      [`Фактичні продажі (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualSales),
-      [`Фактичні продажі, по організаціях ТТ менеджера в таблиці (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(r.actualSalesTtOrgs),
+      "Потенціальні продажі ЮНП": r.sales,
+      [`Фактичні продажі (${salesLabel(salesIndex)})`]: salesForExcel(r.actualSales),
+      [`Фактичні продажі, по організаціях ТТ менеджера в таблиці (${salesLabel(salesIndex)})`]: salesForExcel(r.actualSalesTtOrgs),
       "Частка ЮНП": formatPct(r.sharePct),
       "Потенціал зростання": r.growthPotential,
       "Без ЮНП": r.withoutUs,
@@ -131,8 +131,8 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
       "Менеджер": "РАЗОМ",
       "Кількість ТТ": totals.totalTTs,
       "Потенціал": totals.totalPotential,
-      "Продажі ЮНП": totals.totalSales,
-      [`Фактичні продажі (${salesPeriodLabel(salesIndex.months)})`]: salesForExcel(totals.totalActualSales),
+      "Потенціальні продажі ЮНП": totals.totalSales,
+      [`Фактичні продажі (${salesLabel(salesIndex)})`]: salesForExcel(totals.totalActualSales),
       "Частка ЮНП": formatPct(totals.totalSharePct),
       "Потенціал зростання": totals.totalGrowthPotential,
       "Без ЮНП": totals.totalWithoutUs,
@@ -265,15 +265,15 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
 
                   <th
                     onClick={() => handleSort("sales")}
-                    title="Продажі ЮНП"
+                    title="Потенціальні продажі ЮНП"
                     className={getHeaderClass("sales", "text-center")}
                   >
-                    Продажі ЮНП
+                    Потенціальні продажі ЮНП
                   </th>
 
                   <th
                     onClick={() => handleSort("actualSales")}
-                    title={`Фактичні продажі менеджера з IT-Enterprise по організаціях з візитів (фільтри місто/область/тип ТТ не впливають), шт (${salesPeriodLabel(salesIndex.months)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
+                    title={`Фактичні продажі менеджера з IT-Enterprise по організаціях з візитів (фільтри місто/область/тип ТТ не впливають), шт (${salesLabel(salesIndex)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
                     className={getHeaderClass("actualSales", "text-center")}
                   >
                     Фактичні продажі
@@ -334,7 +334,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
                         {row.potential.toLocaleString("uk-UA")}
                       </td>
 
-                      {/* Продажі ЮНП */}
+                      {/* Потенціальні продажі ЮНП */}
                       <td className={getCellClass("sales") + " font-mono"}>
                         {row.sales.toLocaleString("uk-UA")}
                       </td>

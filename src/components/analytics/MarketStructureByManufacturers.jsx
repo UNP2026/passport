@@ -136,10 +136,10 @@ export function MarketStructureByManufacturers({ data = [], allManufacturers = [
     const exportData = sortedRows.map(r => ({
       "Постачальник": r.name,
       "Кількість ТТ": r.ttCount,
-      "Продажі, шт/міс": r.sales,
+      "Потенціальні продажі, шт/міс": r.sales,
       "Кількість спальних місць": r.places,
       "Потенціал точок де є виробник, шт/міс": r.pointsTotalPotential,
-      "Продажи доля від заг ринку": `${Math.round(r.salesSharePct)}%`,
+      "Потенціальні продажі: доля від заг. ринку": `${Math.round(r.salesSharePct)}%`,
       "Кількість ТТ, % відносно до занесених торгових точок": `${Math.round(r.ttSharePct)}%`,
       "Загальний потенціал клієнтів де є присутній виробник %": `${Math.round(r.potentialSharePct)}%`,
       "Кількість спальних місць, %": `${Math.round(r.placesSharePct)}%`,
@@ -149,10 +149,10 @@ export function MarketStructureByManufacturers({ data = [], allManufacturers = [
     exportData.push({
       "Постачальник": "Разом",
       "Кількість ТТ": totals.totalUniqueTTs,
-      "Продажі, шт/міс": totals.totalSales,
+      "Потенціальні продажі, шт/міс": totals.totalSales,
       "Кількість спальних місць": totals.totalPlaces,
       "Потенціал точок де є виробник, шт/міс": totals.totalMarketPotential,
-      "Продажи доля від заг ринку": "100%",
+      "Потенціальні продажі: доля від заг. ринку": "100%",
       "Кількість ТТ, % відносно до занесених торгових точок": "100%",
       "Загальний потенціал клієнтів де є присутній виробник %": "100%",
       "Кількість спальних місць, %": "100%",
@@ -276,10 +276,10 @@ export function MarketStructureByManufacturers({ data = [], allManufacturers = [
                     {/* 3. Продажі, шт/міс */}
                     <th
                       onClick={() => handleSort("sales")}
-                      title="Продажі, шт/міс"
+                      title="Потенціальні продажі, шт/міс"
                       className={getHeaderClass("sales")}
                     >
-                      Продажі, шт
+                      Потенціальні продажі, шт
                     </th>
 
                     {/* 4. Кількість спальних місць */}
@@ -303,7 +303,7 @@ export function MarketStructureByManufacturers({ data = [], allManufacturers = [
                     {/* 6. Продажи доля від заг ринку */}
                     <th
                       onClick={() => handleSort("salesSharePct")}
-                      title="Продажі: доля від загального ринку %"
+                      title="Потенціальні продажі: доля від загального ринку %"
                       className={getHeaderClass("salesSharePct")}
                     >
                       Доля прод,%

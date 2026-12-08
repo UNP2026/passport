@@ -131,7 +131,7 @@ export function RegionPotentialTable({ data = [], oblasts = [] }) {
       "Область": r.name,
       "Кількість ТТ": r.ttCount,
       "Потенціал": r.potential,
-      "Продажі ЮНП": r.sales,
+      "Потенціальні продажі ЮНП": r.sales,
       "Частка ЮНП": formatPct(r.sharePct),
       "Потенціал зростання": r.growthPotential,
       "Без ЮНП": r.withoutUs,
@@ -141,7 +141,7 @@ export function RegionPotentialTable({ data = [], oblasts = [] }) {
       "Область": "РАЗОМ",
       "Кількість ТТ": totals.totalTTs,
       "Потенціал": totals.totalPotential,
-      "Продажі ЮНП": totals.totalSales,
+      "Потенціальні продажі ЮНП": totals.totalSales,
       "Частка ЮНП": formatPct(totals.totalSharePct),
       "Потенціал зростання": totals.totalGrowthPotential,
       "Без ЮНП": totals.totalWithoutUs,
@@ -271,10 +271,10 @@ export function RegionPotentialTable({ data = [], oblasts = [] }) {
 
                   <th
                     onClick={() => handleSort("sales")}
-                    title="Продажі ЮНП"
+                    title="Потенціальні продажі ЮНП"
                     className={getHeaderClass("sales", "text-center")}
                   >
-                    Продажі ЮНП
+                    Потенціальні продажі ЮНП
                   </th>
 
                   <th
@@ -334,7 +334,7 @@ export function RegionPotentialTable({ data = [], oblasts = [] }) {
                         {row.potential.toLocaleString("uk-UA")}
                       </td>
 
-                      {/* Продажі ЮНП */}
+                      {/* Потенціальні продажі ЮНП */}
                       <td className={getCellClass("sales") + " font-mono"}>
                         {row.sales.toLocaleString("uk-UA")}
                       </td>
