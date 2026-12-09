@@ -181,38 +181,6 @@ export function AnalyticsPage() {
   // Показники по організації (org, orgBrand, orgModels) — без фільтра «Менеджер»:
   // «Фактичні продажі по організації» = продажі всієї організації незалежно від менеджера.
   // orgModels (плитки карточки ТТ) — з усіма моделями, у т.ч. відсутніми в CRM.
-  // Межі фактичних продажів для аналітики — лише те, що є у візитах (робочі ТТ, data.raw):
-  // організації, до яких прив'язані ТТ з візитами, і менеджери, які мають візити.
-  // Фільтри за атрибутами візиту/ТТ (місто, область, тип ТТ, період візитів тощо) на продажі не впливають:
-  // у продажах немає адрес і розрізу по точках — лише головна організація + менеджер.
-  const salesScope = useMemo(() => {
-    const raw = data?.raw || [];
-    const norm = (x) => (x || "").trim().toLowerCase();
-    return {
-      orgCodes: new Set(raw.map(d => d.orgCode).filter(Boolean)),
-      managerIds: new Set(raw.map(d => d.authorUserId).filter(Boolean)),
-      managerNames: new Set(raw.map(d => norm(d.agent)).filter(Boolean)),
-      norm,
-    };
-  }, [data?.raw]);
-
-  // Перемикач «Всі моделі»: у ключовій аналітиці враховуються й моделі, відсутні в CRM.
-  // Не діє, якщо обрано конкретні моделі (Highfoam / Privat) — тоді лише ці моделі.
-  // На «Аналіз по моделях» не впливає: там показники по моделях CRM (brand / orgBrand за brand_id).
-  const salesAllModels = filters.salesModels === "all" && !filters.hfModels?.length && !filters.pmModels?.length;
-
-  const salesIndex = useMemo(() => {
-    const months = filters.salesMonths || [];
-    const { orgCodes, managerIds, managerNames, norm } = salesScope;
-    const inCrm = (r) => r.org_in_crm && (salesAllModels || r.model_in_crm)
-      && orgCodes.has(r.org_code)
-      && (managerIds.has(r.manager_user_id) || managerNames.has(norm(r.manager_name)));
-    const byManager = buildSalesIndex(filteredSalesRows.filter(inCrm), months);
-    const byOrg = buildSalesIndex(orgFilteredSalesRows.filter(inCrm), months);
-    const byOrgAllModels = buildSalesIndex(orgFilteredSalesRows, months);
-    return { ...byManager, org: byOrg.org, orgBrand: byOrg.orgBrand, orgModels: byOrgAllModels.orgModels, allModels: salesAllModels };
-  }, [filteredSalesRows, orgFilteredSalesRows, filters.salesMonths, salesScope, salesAllModels]);
-
   // Automatically prune orgs or points that belong to a disabled main organization so they don't conflict
   useEffect(() => {
     if (!data?.raw) return;
@@ -646,6 +614,44 @@ export function AnalyticsPage() {
     }
     return result;
   }, [filteredData]);
+
+  // Межі фактичних продажів — лише організації з візитів, що лишилися ПІСЛЯ всіх фільтрів
+  // (період візитів, менеджер, місто, область, тип ТТ, категорія тощо; зачинені ТТ не входять).
+  // Усередині організації продажі не діляться (у продажах немає адрес і точок — лише організація + менеджер):
+  // якщо в організації ТТ у кількох містах, а обрано одне місто, показуються продажі всієї організації.
+  // Менеджери: для показників по менеджеру — з відфільтрованих візитів; для показників по організації
+  // («усі менеджери») — з усіх візитів, щоб фільтр «Менеджер» не обрізав продажі організації.
+  const salesScope = useMemo(() => {
+    const norm = (x) => (x || "").trim().toLowerCase();
+    const mk = (rows) => ({
+      ids: new Set(rows.map(d => d.authorUserId).filter(Boolean)),
+      names: new Set(rows.map(d => norm(d.agent)).filter(Boolean)),
+    });
+    return {
+      orgCodes: new Set(filteredData.map(d => d.orgCode).filter(Boolean)),
+      managers: mk(filteredData),
+      allManagers: mk(data?.raw || []),
+      norm,
+    };
+  }, [filteredData, data?.raw]);
+
+  // Перемикач «Всі моделі»: у ключовій аналітиці враховуються й моделі, відсутні в CRM.
+  // Не діє, якщо обрано конкретні моделі (Highfoam / Privat) — тоді лише ці моделі.
+  // На «Аналіз по моделях» не впливає: там показники по моделях CRM (brand / orgBrand за brand_id).
+  const salesAllModels = filters.salesModels === "all" && !filters.hfModels?.length && !filters.pmModels?.length;
+
+  const salesIndex = useMemo(() => {
+    const months = filters.salesMonths || [];
+    const { orgCodes, managers, allManagers, norm } = salesScope;
+    const inScope = (m) => (r) => r.org_in_crm && (salesAllModels || r.model_in_crm)
+      && orgCodes.has(r.org_code)
+      && (m.ids.has(r.manager_user_id) || m.names.has(norm(r.manager_name)));
+    const byManager = buildSalesIndex(filteredSalesRows.filter(inScope(managers)), months);
+    const byOrg = buildSalesIndex(orgFilteredSalesRows.filter(inScope(allManagers)), months);
+    const byOrgAllModels = buildSalesIndex(orgFilteredSalesRows, months);
+    return { ...byManager, org: byOrg.org, orgBrand: byOrg.orgBrand, orgModels: byOrgAllModels.orgModels, allModels: salesAllModels };
+  }, [filteredSalesRows, orgFilteredSalesRows, filters.salesMonths, salesScope, salesAllModels]);
+
 
   // 5 KPI Statistics Cards
   const keyStats = useMemo(() => {

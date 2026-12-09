@@ -35,7 +35,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
       const growthPotential = Math.max(0, potential - sales);
       const withoutUs = managerVisits.filter(v => !v.isCooperating).length;
       // Фактичні продажі менеджера (IT-Enterprise) за «Період продаж», середнє за місяць.
-      // Межі — організації та менеджери з візитів; фільтри за атрибутами ТТ (місто, область, тип…) не впливають.
+      // Межі — організації візитів, що лишилися після всіх фільтрів (див. salesScope в AnalyticsPage).
       const userId = managerVisits.find(v => v.authorUserId)?.authorUserId || null;
       const actualSales = salesIndex.manager(userId, agentName);
       // Лише по організаціях ТТ цього менеджера у таблиці «Торгові точки» — для підказки
@@ -273,7 +273,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
 
                   <th
                     onClick={() => handleSort("actualSales")}
-                    title={`Фактичні продажі менеджера з IT-Enterprise по організаціях з візитів (фільтри місто/область/тип ТТ не впливають), шт (${salesLabel(salesIndex)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
+                    title={`Фактичні продажі менеджера з IT-Enterprise по організаціях візитів, що лишилися після всіх фільтрів, шт (${salesLabel(salesIndex)}${salesIndex.monthsCount > 1 ? `, середнє за ${salesIndex.monthsCount} міс.` : ""})`}
                     className={getHeaderClass("actualSales", "text-center")}
                   >
                     Фактичні продажі
@@ -343,7 +343,7 @@ export function ManagerResultsTable({ data = [], agents = [], salesIndex = EMPTY
                       <td className={getCellClass("actualSales") + " font-mono"}>
                         <span
                           className={row.actualSales ? "text-emerald-300" : "text-muted-foreground"}
-                          title={`Усі продажі менеджера по організаціях з візитів: ${formatSales(row.actualSales)} шт · з них по організаціях його ТТ у таблиці: ${formatSales(row.actualSalesTtOrgs)} шт`}
+                          title={`Усі продажі менеджера по організаціях відфільтрованих візитів: ${formatSales(row.actualSales)} шт · з них по організаціях його ТТ у таблиці: ${formatSales(row.actualSalesTtOrgs)} шт`}
                         >
                           {formatSales(row.actualSales)}
                         </span>
