@@ -93,7 +93,8 @@ export function buildSalesIndex(rows = [], months = []) {
         brandId: r.brand_id || null,
         skm: r.skm,
         name: r.brand_name || r.model_name_1c || r.skm,
-        inCrm: !!r.model_in_crm,
+        inCrm: !!r.model_in_crm,          // є в brands і is_active (устарілі теж)
+        isOld: r.model_old === true,       // устаріла модель (old_model)
         isPm: r.is_pm === true,
         isHighfoam: r.is_highfoam === true,
         kol: 0,

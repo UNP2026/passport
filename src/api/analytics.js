@@ -53,7 +53,9 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
           id,
           name,
           is_highfoam,
-          is_pm
+          is_pm,
+          is_active,
+          old_model
         )
       )
     `);
@@ -73,7 +75,8 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
   const [brandsRes, mfsRes, ttRes] = await Promise.all([
     supabase
       .from("brands")
-      .select("id, name, is_highfoam, is_pm, pm_org_id")
+      .select("id, name, is_highfoam, is_pm, pm_org_id, old_model")
+      .eq("is_active", true) // is_active = false — модель повністю недоступна в CRM
       .order("name", { ascending: true }),
     supabase
       .from("manufacturers")
@@ -124,7 +127,14 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
 
   const dbBrands = brandsRes.data || [];
   const allBrands = dbBrands.length > 0 ? dbBrands : DEFAULT_CATALOG_MODELS;
+  // Актуальні моделі (не устарілі) — лише по них будується аналітика моделей і фільтри моделей
+  const actualBrands = allBrands.filter(b => !b.old_model);
   const brandNames = allBrands.map(b => b.name);
+  // Неактивні моделі (is_active = false) з візитів не показуємо ніде
+  const isLiveBrand = (b) => b && b.is_active !== false;
+  (visits || []).forEach(v => {
+    if (Array.isArray(v.visit_brands)) v.visit_brands = v.visit_brands.filter(vb => isLiveBrand(vb.brand));
+  });
 
   // 3. Process all visits into format expected by the UI
   const brandCounts = {};
@@ -289,13 +299,15 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
   });
 
   const byName = (a, b) => a.localeCompare(b, 'uk');
+  // Фільтри «Моделі Highfoam / Privat» — лише актуальні моделі
+  const actualNames = new Set(actualBrands.map(b => b.name));
   const hfModelOptions = [...new Set([
-    ...allBrands.filter(b => b.is_highfoam).map(b => b.name),
-    ...processedData.flatMap(d => d.hfModels),
+    ...actualBrands.filter(b => b.is_highfoam).map(b => b.name),
+    ...processedData.flatMap(d => d.hfModels).filter(n => actualNames.has(n)),
   ])].sort(byName);
   const pmModelOptions = [...new Set([
-    ...allBrands.filter(b => b.is_pm && !b.is_highfoam).map(b => b.name),
-    ...processedData.flatMap(d => d.pmModels),
+    ...actualBrands.filter(b => b.is_pm && !b.is_highfoam).map(b => b.name),
+    ...processedData.flatMap(d => d.pmModels).filter(n => actualNames.has(n)),
   ])].sort(byName);
 
   return {
@@ -303,7 +315,8 @@ export async function fetchRealAnalyticsData({ userId = null, isSalesOnly = fals
     closedRaw,
     brands: sortedBrands,
     brandNames,
-    allBrands: allBrands || [],
+    allBrands: allBrands || [],        // активні (актуальні + устарілі, з ознакою old_model)
+    actualBrands,                      // лише актуальні — для «Аналіз по моделях»
     cities,
     oblasts,
     orgs,

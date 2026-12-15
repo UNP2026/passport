@@ -2716,6 +2716,8 @@ function BrandSelectionModal({ open, onOpenChange, title, brands, selectedIds, o
             <div className="grid grid-cols-2 gap-2 max-h-[50vh] overflow-y-auto pr-1 custom-scrollbar">
               {brands.map((brand) => {
                 const active = localSelected.includes(brand.id)
+                // Устаріла модель (old_model): в кінці списку, бліда й перекреслена навхрест
+                const isOld = brand.old_model === true
                 return (
                   <button
                     key={brand.id}
@@ -2727,12 +2729,19 @@ function BrandSelectionModal({ open, onOpenChange, title, brands, selectedIds, o
                       active
                         ? "border-primary/50 text-white shadow-[0_0_0_1px_rgba(99,102,241,0.3),0_10px_30px_rgba(99,102,241,0.25)]"
                         : "border-white/10 bg-white/[0.05] text-white/75 hover:bg-white/[0.08]",
-                      isViewOnly && active && "opacity-100",
+                      isOld && (active ? "opacity-60" : "opacity-45"),
+                      isViewOnly && active && !isOld && "opacity-100",
                       isViewOnly && !active && "opacity-40"
                     )}
                   >
                     {active && (
                       <span className="absolute inset-0 bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500" />
+                    )}
+
+                    {isOld && (
+                      <svg aria-hidden="true" className="pointer-events-none absolute inset-0 w-full h-full text-current opacity-50" viewBox="0 0 100 100" preserveAspectRatio="none">
+                        <path d="M0 0L100 100M100 0L0 100" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" fill="none" />
+                      </svg>
                     )}
 
                     <span className="relative">{brand.name}</span>

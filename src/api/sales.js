@@ -6,7 +6,7 @@ const COLUMNS = [
   "manager_user_id", "manager_name",
   "org_id", "org_name", "org_name_1c",
   "brand_id", "brand_name", "model_name_1c", "is_highfoam", "is_pm",
-  "manager_in_crm", "org_in_crm", "model_in_crm",
+  "manager_in_crm", "org_in_crm", "model_in_crm", "model_old", "model_actual",
 ].join(", ");
 
 /**

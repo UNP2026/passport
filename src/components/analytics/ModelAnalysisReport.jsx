@@ -77,7 +77,8 @@ export function ModelAnalysisReport({
   // - filteredPoints: "Кількість точок де представлена модель" (matching filter)
   // - unpPoints: "Загальна кількість точок ЮНП" (in current filter)
   const processedModels = useMemo(() => {
-    return (allBrands || []).map(b => {
+    // Лише актуальні моделі (устарілі old_model не аналізуємо; неактивні сюди не завантажуються)
+    return (allBrands || []).filter(b => !b.old_model).map(b => {
       const modelName = b.name;
       const isPm = b.is_pm === true || modelName.toLowerCase().startsWith("privat");
       const isHighfoam = !isPm;

@@ -1276,7 +1276,7 @@ export async function exportShortReport({
     p => p.isCooperating === true || (p.highfoamPP || 0) > 0
   ).length;
 
-  const allBrandsList = data?.allBrands || [];
+  const allBrandsList = (data?.allBrands || []).filter(b => !b.old_model); // лише актуальні моделі
   const processedModels = allBrandsList.map(b => {
     const modelName = b.name;
     const isPm = b.is_pm === true || modelName.toLowerCase().startsWith("privat");

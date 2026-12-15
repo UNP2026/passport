@@ -436,7 +436,7 @@ export function AnalyticsFilters({
           className={`inline-flex items-center bg-white/[0.04] p-0.5 rounded-xl border border-white/10 h-9 shrink-0 ${salesModelsLocked ? "opacity-40" : ""}`}
           title={salesModelsLocked
             ? "Обрано конкретні моделі Highfoam / Privat — фактичні продажі рахуються лише по них"
-            : "Які моделі враховувати у фактичних продажах (Ключова аналітика). «Аналіз по моделях» — завжди моделі CRM"}
+            : "«Наявні в CRM» — лише актуальні моделі; «Всі моделі» — ще й устарілі, неактивні та відсутні в CRM (Ключова аналітика). «Аналіз по моделях» — завжди актуальні моделі"}
         >
           <span className="text-[11px] text-muted-foreground px-2 font-medium hidden sm:inline">Факт:</span>
           {[

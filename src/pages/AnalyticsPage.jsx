@@ -643,7 +643,8 @@ export function AnalyticsPage() {
   const salesIndex = useMemo(() => {
     const months = filters.salesMonths || [];
     const { orgCodes, managers, allManagers, norm } = salesScope;
-    const inScope = (m) => (r) => r.org_in_crm && (salesAllModels || r.model_in_crm)
+    // «Наявні в CRM» — лише актуальні моделі (model_actual); «Всі» — ще й відсутні в brands, неактивні та устарілі
+    const inScope = (m) => (r) => r.org_in_crm && (salesAllModels || r.model_actual)
       && orgCodes.has(r.org_code)
       && (m.ids.has(r.manager_user_id) || m.names.has(norm(r.manager_name)));
     const byManager = buildSalesIndex(filteredSalesRows.filter(inScope(managers)), months);

@@ -124,6 +124,15 @@ function PriceSegmentsDonut({ low = 0, mid = 0, high = 0 }) {
   );
 }
 
+/** Перехресні тонкі лінії поверх плитки (устаріла модель) */
+function CrossOut({ className = "text-current opacity-40" }) {
+  return (
+    <svg aria-hidden="true" className={`pointer-events-none absolute inset-0 w-full h-full ${className}`} viewBox="0 0 100 100" preserveAspectRatio="none">
+      <path d="M0 0L100 100M100 0L0 100" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" fill="none" />
+    </svg>
+  );
+}
+
 export function PointCardModal({ point, allVisits = [], allBrands = [], salesIndex = EMPTY_SALES_INDEX, onClose }) {
   // Close on Escape key
   useEffect(() => {
@@ -161,7 +170,8 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
           id: b.id || key,
           name: catalogBrand?.name || b.name,
           isHighfoam: !isPm,
-          isPm: isPm
+          isPm: isPm,
+          isOld: (catalogBrand?.old_model ?? b.old_model) === true, // устаріла модель
         });
       }
     });
@@ -181,7 +191,8 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
               id: catalogBrand?.id || key,
               name: catalogBrand?.name || name,
               isHighfoam: !isPm,
-              isPm: isPm
+              isPm: isPm,
+              isOld: catalogBrand?.old_model === true,
             });
           }
         }
@@ -208,7 +219,7 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
       const sale = byId.get(m.id) || byName.get(m.name.toLowerCase().trim());
       if (sale) used.add(sale.key);
       const qty = sale?.avg || 0;
-      return { key: `p:${m.id}`, name: m.name, isPm: m.isPm, qty, status: qty > 0 ? "sold" : "present" };
+      return { key: `p:${m.id}`, name: m.name, isPm: m.isPm, isOld: m.isOld || !!sale?.isOld, qty, status: qty > 0 ? "sold" : "present" };
     });
 
     orgSales.forEach(sale => {
@@ -221,6 +232,7 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
         name: sale.name,
         skm: sale.skm,
         isPm,
+        isOld: !!sale.isOld,
         qty: sale.avg,
         status: sale.inCrm ? "missing" : "notcrm",
       });
@@ -603,6 +615,12 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
                       {st.label}{tileCounts[id] ? ` (${tileCounts[id]})` : ""}
                     </span>
                   ))}
+                  {[...hfTiles, ...pmTiles].some(t => t.isOld) && (
+                    <span className="inline-flex items-center gap-1" title="Устаріла модель (не випускається)">
+                      <span className="relative h-2.5 w-3.5 rounded-sm border border-slate-400 overflow-hidden"><CrossOut className="text-slate-500" /></span>
+                      устаріла модель
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -646,12 +664,14 @@ export function PointCardModal({ point, allVisits = [], allBrands = [], salesInd
                           {col.tiles.map(t => (
                             <span
                               key={t.key}
-                              title={`${TILE_STATUS[t.status].label}${t.skm ? ` · skm ${t.skm}` : ""}${t.qty ? ` · ${formatSales(t.qty)} шт` : ""}`}
-                              className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${TILE_STATUS[t.status].cls}`}
+                              title={`${TILE_STATUS[t.status].label}${t.isOld ? " · устаріла модель" : ""}${t.skm ? ` · skm ${t.skm}` : ""}${t.qty ? ` · ${formatSales(t.qty)} шт` : ""}`}
+                              className={`relative overflow-hidden inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium border ${TILE_STATUS[t.status].cls}`}
                             >
-                              {t.name}
+                              {/* Устаріла модель — плитка перекреслена навхрест, заливка за статусом не змінюється */}
+                              {t.isOld && <CrossOut />}
+                              <span className="relative">{t.name}</span>
                               {t.qty > 0 && (
-                                <span className="font-mono font-bold px-1 rounded bg-black/10 dark:bg-white/15">
+                                <span className="relative font-mono font-bold px-1 rounded bg-black/10 dark:bg-white/15">
                                   {formatSales(t.qty)}
                                 </span>
                               )}
