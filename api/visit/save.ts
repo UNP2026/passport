@@ -244,7 +244,9 @@ export default async function handler(req, res) {
       author_user_id: userId,
       visited_at: isoVisitDate,
       tt_type_id: ttTypeId,
-      distributor_id: asUuidOrNull(commercial?.distributorId),
+      // Дистриб'ютор = організація з orgs.is_distributor (стару колонку distributor_id → distributors більше не пишемо)
+      distributor_org_id: asUuidOrNull(commercial?.distributorId),
+      distributor_id: null,
       visit_lat: finalGeo?.lat ?? null,
       visit_lng: finalGeo?.lng ?? null,
       visit_geo_address: address?.address_text ?? null,
