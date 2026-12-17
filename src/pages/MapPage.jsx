@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, Polygon, Tooltip, Pane, useMapE
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { fetchMapData } from "../api/map";
-import { Map as MapIcon, Loader2, Filter, Layers } from "lucide-react";
+import { Map as MapIcon, Loader2, Filter } from "lucide-react";
 import { useSidebar } from "../context/SidebarContext";
 import { MapFilters } from "../components/map/MapFilters";
 import { UKRAINE_OUTLINE, REGIONS, findRegion } from "../lib/ukraineGeo";
@@ -56,22 +56,8 @@ function MapWatcher({ onZoom, mapRef }) {
   return null;
 }
 
-// Варіанти підкладки (без ключів API). CARTO — © OpenStreetMap contributors © CARTO
+// Підкладка OSM (назви українською), приглушена фільтром
 const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
-const CARTO_ATTR = `${OSM_ATTR} &copy; <a href="https://carto.com/attributions">CARTO</a>`;
-// eslint-disable-next-line no-undef
-const CARTO_KEY = typeof __CARTO_KEY__ !== "undefined" ? __CARTO_KEY__ : "";
-const cartoUrl = (style) => `https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY)}`;
-const BASEMAPS = {
-  ...(CARTO_KEY ? {
-    positron: { label: "Світла", url: cartoUrl("light_all"), attribution: CARTO_ATTR },
-    voyager: { label: "Кольорова", url: cartoUrl("voyager"), attribution: CARTO_ATTR },
-    dark: { label: "Темна", url: cartoUrl("dark_all"), attribution: CARTO_ATTR },
-  } : {}),
-  osm: { label: "OSM", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM_ATTR, subdomains: "abc", className: "ua-tiles-muted" },
-};
-const DEFAULT_BASEMAP = CARTO_KEY ? "positron" : "osm";
-const BASEMAP_STORAGE_KEY = "map.basemap";
 
 const MAP_CSS = `
 .ua-map.leaflet-container { background: ${PAGE_BG}; }
@@ -109,16 +95,6 @@ export function MapPage() {
   const [mode, setMode] = useState("points"); // points | regions
   const [zoom, setZoom] = useState(6);
   const mapRef = useRef(null);
-  const [basemap, setBasemap] = useState(() => {
-    try {
-      const v = localStorage.getItem(BASEMAP_STORAGE_KEY);
-      return v && BASEMAPS[v] ? v : DEFAULT_BASEMAP;
-    } catch { return DEFAULT_BASEMAP; }
-  });
-  const chooseBasemap = (id) => {
-    setBasemap(id);
-    try { localStorage.setItem(BASEMAP_STORAGE_KEY, id); } catch { /* ignore */ }
-  };
   // SVG-рендерери з запасом у розмір екрана: маска не «відстає» при перетягуванні та зумі
   const regionRenderer = useMemo(() => L.svg({ padding: 1 }), []);
   const maskRenderer = useMemo(() => L.svg({ padding: 1, pane: "ua-mask" }), []);
@@ -483,11 +459,9 @@ export function MapPage() {
         >
           <MapWatcher onZoom={setZoom} mapRef={mapRef} />
           <TileLayer
-            key={basemap}
-            className={BASEMAPS[basemap].className || ""}
-            attribution={BASEMAPS[basemap].attribution}
-            url={BASEMAPS[basemap].url}
-            {...(BASEMAPS[basemap].subdomains ? { subdomains: BASEMAPS[basemap].subdomains } : {})}
+            className="ua-tiles-muted"
+            attribution={OSM_ATTR}
+            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
 
           {/* Заливка / межі областей */}
@@ -657,24 +631,6 @@ export function MapPage() {
               </div>
             </div>
           </div>
-        )}
-
-        {/* Перемикач підкладки */}
-        {Object.keys(BASEMAPS).length > 1 && (
-        <div className="absolute top-16 right-4 z-[1000] flex items-center gap-1 p-1 rounded-xl bg-white/95 backdrop-blur-md shadow-xl border border-black/5">
-          <Layers className="h-4 w-4 text-gray-500 mx-1" />
-          {Object.entries(BASEMAPS).map(([id, b]) => (
-            <button
-              key={id}
-              onClick={() => chooseBasemap(id)}
-              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors ${
-                basemap === id ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100"
-              }`}
-            >
-              {b.label}
-            </button>
-          ))}
-        </div>
         )}
 
         {/* Перемикач режиму */}

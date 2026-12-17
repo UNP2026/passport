@@ -67,13 +67,6 @@ function apiMiddleware() {
 
 export default defineConfig({
   plugins: [react(), apiMiddleware()],
-  // Ключ CARTO для підкладки карти. На Vercel змінна називається «Carto»; підтримуємо й VITE_CARTO_KEY.
-  // Ключ однаково потрапляє в URL тайлів у браузері, тож вбудовувати його в клієнт — нормально.
-  define: {
-    __CARTO_KEY__: JSON.stringify(
-      (process.env.VITE_CARTO_KEY || process.env.Carto || process.env.CARTO || process.env.CARTO_KEY || '').trim()
-    ),
-  },
   server: {
     host: '0.0.0.0',
     port: 3000,
