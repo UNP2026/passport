@@ -4,7 +4,7 @@ import { MapContainer, TileLayer, Marker, Popup, Polygon, Tooltip, Pane, useMapE
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { fetchMapData } from "../api/map";
-import { Map as MapIcon, Loader2, Filter } from "lucide-react";
+import { Map as MapIcon, Loader2, Filter, Layers } from "lucide-react";
 import { useSidebar } from "../context/SidebarContext";
 import { MapFilters } from "../components/map/MapFilters";
 import { UKRAINE_OUTLINE, REGIONS, findRegion } from "../lib/ukraineGeo";
@@ -56,9 +56,20 @@ function MapWatcher({ onZoom, mapRef }) {
   return null;
 }
 
+// Варіанти підкладки (без ключів API). CARTO — © OpenStreetMap contributors © CARTO
+const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+const CARTO_ATTR = `${OSM_ATTR} &copy; <a href="https://carto.com/attributions">CARTO</a>`;
+const BASEMAPS = {
+  positron: { label: "Світла", url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", attribution: CARTO_ATTR, subdomains: "abcd" },
+  voyager: { label: "Кольорова", url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", attribution: CARTO_ATTR, subdomains: "abcd" },
+  dark: { label: "Темна", url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", attribution: CARTO_ATTR, subdomains: "abcd" },
+  osm: { label: "OSM", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM_ATTR, subdomains: "abc", className: "ua-tiles-muted" },
+};
+const BASEMAP_STORAGE_KEY = "map.basemap";
+
 const MAP_CSS = `
 .ua-map.leaflet-container { background: ${PAGE_BG}; }
-.ua-map .ua-tiles { filter: grayscale(0.55) saturate(0.8) brightness(0.97) contrast(0.95); }
+.ua-map .ua-tiles-muted { filter: grayscale(0.55) saturate(0.8) brightness(0.97) contrast(0.95); }
 .ua-cluster { border-radius: 9999px; background: rgba(79,70,229,.92); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 3px solid rgba(255,255,255,.9); box-shadow: 0 0 0 5px rgba(79,70,229,.25), 0 2px 6px rgba(0,0,0,.35); font-size: 12px; position: relative; }
 `;
 
@@ -92,6 +103,19 @@ export function MapPage() {
   const [mode, setMode] = useState("points"); // points | regions
   const [zoom, setZoom] = useState(6);
   const mapRef = useRef(null);
+  const [basemap, setBasemap] = useState(() => {
+    try {
+      const v = localStorage.getItem(BASEMAP_STORAGE_KEY);
+      return v && BASEMAPS[v] ? v : "positron";
+    } catch { return "positron"; }
+  });
+  const chooseBasemap = (id) => {
+    setBasemap(id);
+    try { localStorage.setItem(BASEMAP_STORAGE_KEY, id); } catch { /* ignore */ }
+  };
+  // SVG-рендерери з запасом у розмір екрана: маска не «відстає» при перетягуванні та зумі
+  const regionRenderer = useMemo(() => L.svg({ padding: 1 }), []);
+  const maskRenderer = useMemo(() => L.svg({ padding: 1, pane: "ua-mask" }), []);
   const [filters, setFilters] = useState({
     search: "",
     org: "all",
@@ -453,9 +477,11 @@ export function MapPage() {
         >
           <MapWatcher onZoom={setZoom} mapRef={mapRef} />
           <TileLayer
-            className="ua-tiles"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            key={basemap}
+            className={BASEMAPS[basemap].className || ""}
+            attribution={BASEMAPS[basemap].attribution}
+            url={BASEMAPS[basemap].url}
+            subdomains={BASEMAPS[basemap].subdomains}
           />
 
           {/* Заливка / межі областей */}
@@ -468,6 +494,7 @@ export function MapPage() {
                 positions={r.rings}
                 interactive={mode === "regions"}
                 pathOptions={{
+                  renderer: regionRenderer,
                   color: mode === "regions" ? "#ffffff" : "#6366f1",
                   weight: mode === "regions" ? 1.2 : (r.isCity ? 0.8 : 1),
                   opacity: mode === "regions" ? 0.95 : 0.55,
@@ -526,12 +553,12 @@ export function MapPage() {
           <Polygon
             positions={MASK_POSITIONS}
             interactive={false}
-            pathOptions={{ stroke: false, fillColor: PAGE_BG, fillOpacity: 1 }}
+            pathOptions={{ renderer: maskRenderer, stroke: false, fillColor: PAGE_BG, fillOpacity: 1 }}
           />
           <Polygon
             positions={UKRAINE_OUTLINE}
             interactive={false}
-            pathOptions={{ color: "#818cf8", weight: 2, opacity: 0.9, fill: false }}
+            pathOptions={{ renderer: maskRenderer, color: "#818cf8", weight: 2, opacity: 0.9, fill: false }}
           />
           </Pane>
 
@@ -625,6 +652,22 @@ export function MapPage() {
             </div>
           </div>
         )}
+
+        {/* Перемикач підкладки */}
+        <div className="absolute top-16 right-4 z-[1000] flex items-center gap-1 p-1 rounded-xl bg-white/95 backdrop-blur-md shadow-xl border border-black/5">
+          <Layers className="h-4 w-4 text-gray-500 mx-1" />
+          {Object.entries(BASEMAPS).map(([id, b]) => (
+            <button
+              key={id}
+              onClick={() => chooseBasemap(id)}
+              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors ${
+                basemap === id ? "bg-gray-900 text-white" : "text-gray-700 hover:bg-gray-100"
+              }`}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
 
         {/* Перемикач режиму */}
         <div className="absolute top-4 right-4 z-[1000] flex p-1 rounded-xl bg-white/95 backdrop-blur-md shadow-xl border border-black/5">
