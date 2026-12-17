@@ -243,7 +243,8 @@ const [contactsDraft, setContactsDraft] = useState({ ...contacts })
       sellsPillows: visit.sells_pillows ?? false,
       viaDistributor: !!visit.distributor_id,
       distributorId: visit.distributor_id || "",
-      distributorQuery: "",
+      // назва дистриб'ютора (організація з orgs.is_distributor) — щоб поле не було порожнім при перегляді/редагуванні
+      distributorQuery: visit.distributor?.name || "",
       priceCategoryId: visit.price_type_id || "",
     })
 
@@ -332,6 +333,10 @@ const [contactsDraft, setContactsDraft] = useState({ ...contacts })
               user_id,
               full_name
             ),
+            distributor:orgs!visits_distributor_id_fkey (
+              id,
+              name
+            ),
             visit_manufacturers (*),
             visit_brands (*),
             visit_photos (*)
@@ -376,6 +381,10 @@ const [contactsDraft, setContactsDraft] = useState({ ...contacts })
             ),
             author:author_user_id (
               full_name
+            ),
+            distributor:orgs!visits_distributor_id_fkey (
+              id,
+              name
             ),
             visit_manufacturers (*),
             visit_brands (*)
