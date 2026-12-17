@@ -59,12 +59,18 @@ function MapWatcher({ onZoom, mapRef }) {
 // Варіанти підкладки (без ключів API). CARTO — © OpenStreetMap contributors © CARTO
 const OSM_ATTR = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
 const CARTO_ATTR = `${OSM_ATTR} &copy; <a href="https://carto.com/attributions">CARTO</a>`;
+// eslint-disable-next-line no-undef
+const CARTO_KEY = typeof __CARTO_KEY__ !== "undefined" ? __CARTO_KEY__ : "";
+const cartoUrl = (style) => `https://basemaps.cartocdn.com/rastertiles/${style}/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(CARTO_KEY)}`;
 const BASEMAPS = {
-  positron: { label: "Світла", url: "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", attribution: CARTO_ATTR, subdomains: "abcd" },
-  voyager: { label: "Кольорова", url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", attribution: CARTO_ATTR, subdomains: "abcd" },
-  dark: { label: "Темна", url: "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", attribution: CARTO_ATTR, subdomains: "abcd" },
+  ...(CARTO_KEY ? {
+    positron: { label: "Світла", url: cartoUrl("light_all"), attribution: CARTO_ATTR },
+    voyager: { label: "Кольорова", url: cartoUrl("voyager"), attribution: CARTO_ATTR },
+    dark: { label: "Темна", url: cartoUrl("dark_all"), attribution: CARTO_ATTR },
+  } : {}),
   osm: { label: "OSM", url: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: OSM_ATTR, subdomains: "abc", className: "ua-tiles-muted" },
 };
+const DEFAULT_BASEMAP = CARTO_KEY ? "positron" : "osm";
 const BASEMAP_STORAGE_KEY = "map.basemap";
 
 const MAP_CSS = `
@@ -106,8 +112,8 @@ export function MapPage() {
   const [basemap, setBasemap] = useState(() => {
     try {
       const v = localStorage.getItem(BASEMAP_STORAGE_KEY);
-      return v && BASEMAPS[v] ? v : "positron";
-    } catch { return "positron"; }
+      return v && BASEMAPS[v] ? v : DEFAULT_BASEMAP;
+    } catch { return DEFAULT_BASEMAP; }
   });
   const chooseBasemap = (id) => {
     setBasemap(id);
@@ -481,7 +487,7 @@ export function MapPage() {
             className={BASEMAPS[basemap].className || ""}
             attribution={BASEMAPS[basemap].attribution}
             url={BASEMAPS[basemap].url}
-            subdomains={BASEMAPS[basemap].subdomains}
+            {...(BASEMAPS[basemap].subdomains ? { subdomains: BASEMAPS[basemap].subdomains } : {})}
           />
 
           {/* Заливка / межі областей */}
@@ -654,6 +660,7 @@ export function MapPage() {
         )}
 
         {/* Перемикач підкладки */}
+        {Object.keys(BASEMAPS).length > 1 && (
         <div className="absolute top-16 right-4 z-[1000] flex items-center gap-1 p-1 rounded-xl bg-white/95 backdrop-blur-md shadow-xl border border-black/5">
           <Layers className="h-4 w-4 text-gray-500 mx-1" />
           {Object.entries(BASEMAPS).map(([id, b]) => (
@@ -668,6 +675,7 @@ export function MapPage() {
             </button>
           ))}
         </div>
+        )}
 
         {/* Перемикач режиму */}
         <div className="absolute top-4 right-4 z-[1000] flex p-1 rounded-xl bg-white/95 backdrop-blur-md shadow-xl border border-black/5">
